@@ -53,7 +53,7 @@
                 <!-- Tab: ตารางคะแนน -->
                 <div v-if="currentTab === 'standings'" class="bg-white rounded-lg shadow overflow-hidden">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-sm text-left text-gray-500">
+                        <table class="w-full text-sm text-left text-gray-500 whitespace-nowrap">
                             <thead class="text-xs text-gray-700 uppercase bg-gray-100">
                                 <tr>
                                     <th class="px-4 py-3 text-center">อันดับ</th>
@@ -95,16 +95,16 @@
                         ยังไม่มีโปรแกรมการแข่งขัน
                     </div>
                     <div v-for="match in matches" :key="match.id" class="bg-white rounded-lg shadow p-4 flex items-center justify-between">
-                        <div class="flex-1 text-right font-semibold text-gray-800">{{ match.homeName }}</div>
-                        <div class="px-4 w-24 text-center">
-                            <div v-if="match.status === 'played'" class="bg-gray-800 text-white font-bold py-1 px-2 rounded">
+                        <div class="flex-1 text-right font-semibold text-gray-800 truncate">{{ match.homeName }}</div>
+                        <div class="px-2 md:px-4 w-20 md:w-24 text-center shrink-0">
+                            <div v-if="match.status === 'played'" class="bg-gray-800 text-white font-bold py-1 px-2 rounded text-sm md:text-base">
                                 {{ match.homeScore }} - {{ match.awayScore }}
                             </div>
-                            <div v-else class="text-gray-400 font-bold bg-gray-100 py-1 px-2 rounded">
+                            <div v-else class="text-gray-400 font-bold bg-gray-100 py-1 px-2 rounded text-sm md:text-base">
                                 VS
                             </div>
                         </div>
-                        <div class="flex-1 text-left font-semibold text-gray-800">{{ match.awayName }}</div>
+                        <div class="flex-1 text-left font-semibold text-gray-800 truncate">{{ match.awayName }}</div>
                     </div>
                 </div>
 
@@ -119,64 +119,51 @@
                     </div>
 
                     <div v-else class="space-y-6">
-                        <!-- GAS Settings -->
-                        <div class="bg-white p-6 rounded-lg shadow border-l-4 border-yellow-500">
-                            <h2 class="text-lg font-bold mb-2"><i class="fas fa-link"></i> ตั้งค่าฐานข้อมูล (Google Apps Script)</h2>
-                            <p class="text-sm text-gray-600 mb-4">นำ URL ของ Web App จาก Google Apps Script มาใส่ที่นี่ เพื่อให้ระบบเชื่อมต่อกับ Google Sheet ของคุณ</p>
+                        <!-- Add Team -->
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <h2 class="text-lg font-bold mb-4">เพิ่มทีมเข้าแข่งขัน</h2>
                             <div class="flex gap-2">
-                                <input v-model="gasUrl" type="text" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 border rounded p-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                <button @click="saveSettings" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 font-semibold">บันทึก</button>
+                                <input v-model="newTeamName" type="text" placeholder="ชื่อทีม..." class="flex-1 border rounded p-2 focus:outline-none focus:ring-2 focus:ring-blue-500" @keyup.enter="addTeam">
+                                <button @click="addTeam" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 font-semibold"><i class="fas fa-plus"></i> เพิ่มทีม</button>
                             </div>
-                            <p v-if="!gasUrl" class="text-red-500 text-sm mt-2">* กรุณาใส่ URL เพื่อเริ่มต้นใช้งาน</p>
+                            
+                            <div class="mt-4">
+                                <h3 class="text-sm font-bold text-gray-600 mb-2">รายชื่อทีมปัจจุบัน ({{ teams.length }} ทีม)</h3>
+                                <div class="flex flex-wrap gap-2">
+                                    <span v-for="team in teams" :key="team.id" class="bg-gray-100 border border-gray-300 px-3 py-1 rounded-full text-sm">
+                                        {{ team.name }}
+                                    </span>
+                                </div>
+                            </div>
                         </div>
 
-                        <div v-if="gasUrl">
-                            <!-- Add Team -->
-                            <div class="bg-white p-6 rounded-lg shadow">
-                                <h2 class="text-lg font-bold mb-4">เพิ่มทีมเข้าแข่งขัน</h2>
-                                <div class="flex gap-2">
-                                    <input v-model="newTeamName" type="text" placeholder="ชื่อทีม..." class="flex-1 border rounded p-2 focus:outline-none focus:ring-2 focus:ring-blue-500" @keyup.enter="addTeam">
-                                    <button @click="addTeam" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 font-semibold"><i class="fas fa-plus"></i> เพิ่มทีม</button>
-                                </div>
-                                
-                                <div class="mt-4">
-                                    <h3 class="text-sm font-bold text-gray-600 mb-2">รายชื่อทีมปัจจุบัน ({{ teams.length }} ทีม)</h3>
-                                    <div class="flex flex-wrap gap-2">
-                                        <span v-for="team in teams" :key="team.id" class="bg-gray-100 border border-gray-300 px-3 py-1 rounded-full text-sm">
-                                            {{ team.name }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
+                        <!-- Generate Fixtures -->
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <h2 class="text-lg font-bold mb-2">สร้างโปรแกรมการแข่งขัน</h2>
+                            <p class="text-sm text-gray-600 mb-4">ระบบจะสร้างโปรแกรมแบบพบกันหมด เหย้า-เยือน อัตโนมัติ (คำเตือน: โปรแกรมเก่าและคะแนนที่แข่งไปแล้วจะถูกรีเซ็ต!)</p>
+                            <button @click="generateFixtures" :disabled="teams.length < 2" class="w-full bg-yellow-500 text-white px-4 py-3 rounded hover:bg-yellow-600 font-bold disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i class="fas fa-cogs"></i> สร้างโปรแกรมการแข่งขัน ({{ teams.length }} ทีม)
+                            </button>
+                        </div>
 
-                            <!-- Generate Fixtures -->
-                            <div class="bg-white p-6 rounded-lg shadow">
-                                <h2 class="text-lg font-bold mb-2">สร้างโปรแกรมการแข่งขัน</h2>
-                                <p class="text-sm text-gray-600 mb-4">ระบบจะสร้างโปรแกรมแบบพบกันหมด เหย้า-เยือน อัตโนมัติ (คำเตือน: โปรแกรมเก่าและคะแนนที่แข่งไปแล้วจะถูกรีเซ็ต!)</p>
-                                <button @click="generateFixtures" :disabled="teams.length < 2" class="w-full bg-yellow-500 text-white px-4 py-3 rounded hover:bg-yellow-600 font-bold disabled:opacity-50 disabled:cursor-not-allowed">
-                                    <i class="fas fa-cogs"></i> สร้างโปรแกรมการแข่งขัน ({{ teams.length }} ทีม)
-                                </button>
-                            </div>
-
-                            <!-- Update Scores -->
-                            <div class="bg-white p-6 rounded-lg shadow">
-                                <h2 class="text-lg font-bold mb-4">อัปเดตผลการแข่งขัน</h2>
-                                <div class="space-y-4">
-                                    <div v-for="match in matches" :key="match.id" class="flex flex-col md:flex-row items-center justify-between border-b pb-4 gap-2">
-                                        <div class="w-full md:w-1/3 text-center md:text-right font-semibold">{{ match.homeName }}</div>
-                                        <div class="w-full md:w-1/3 flex justify-center items-center gap-2">
-                                            <input type="number" min="0" v-model="match.inputHome" class="w-16 border rounded text-center p-1 text-lg font-bold">
-                                            <span class="font-bold">-</span>
-                                            <input type="number" min="0" v-model="match.inputAway" class="w-16 border rounded text-center p-1 text-lg font-bold">
-                                        </div>
-                                        <div class="w-full md:w-1/3 text-center md:text-left font-semibold flex items-center justify-center md:justify-start gap-4">
-                                            <span class="truncate w-24">{{ match.awayName }}</span>
-                                            <button @click="saveScore(match)" class="bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700">บันทึก</button>
-                                        </div>
+                        <!-- Update Scores -->
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <h2 class="text-lg font-bold mb-4">อัปเดตผลการแข่งขัน</h2>
+                            <div class="space-y-4">
+                                <div v-for="match in matches" :key="match.id" class="flex flex-col md:flex-row items-center justify-between border-b pb-4 gap-2">
+                                    <div class="w-full md:w-1/3 text-center md:text-right font-semibold">{{ match.homeName }}</div>
+                                    <div class="w-full md:w-1/3 flex justify-center items-center gap-2">
+                                        <input type="number" min="0" v-model="match.inputHome" class="w-16 border rounded text-center p-1 text-lg font-bold">
+                                        <span class="font-bold">-</span>
+                                        <input type="number" min="0" v-model="match.inputAway" class="w-16 border rounded text-center p-1 text-lg font-bold">
                                     </div>
-                                    <div v-if="matches.length === 0" class="text-center text-gray-500">
-                                        กรุณาสร้างโปรแกรมการแข่งขันก่อน
+                                    <div class="w-full md:w-1/3 text-center md:text-left font-semibold flex items-center justify-center md:justify-start gap-4">
+                                        <span class="truncate w-24 md:w-auto">{{ match.awayName }}</span>
+                                        <button @click="saveScore(match)" class="bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700">บันทึก</button>
                                     </div>
+                                </div>
+                                <div v-if="matches.length === 0" class="text-center text-gray-500">
+                                    กรุณาสร้างโปรแกรมการแข่งขันก่อน
                                 </div>
                             </div>
                         </div>
@@ -196,7 +183,10 @@
                     loading: false,
                     teams: [],
                     matches: [],
-                    gasUrl: localStorage.getItem('gasUrl') || '',
+                    // ----------------------------------------------------
+                    // เปลี่ยนค่า 'YOUR_WEB_APP_URL_HERE' เป็น URL ของคุณที่นี่
+                    gasUrl: 'https://script.google.com/macros/s/AKfycbxKZ50hXo1rcVoFN0p63vmqBk30h01vZQEu6QqQUsJDndmYStq-VFXfSrDTK7RvSG02_Q/exec', 
+                    // ----------------------------------------------------
                     isAdmin: false,
                     passwordInput: '',
                     newTeamName: ''
@@ -204,13 +194,11 @@
             },
             computed: {
                 standings() {
-                    // Initialize stats for all teams
                     let stats = {};
                     this.teams.forEach(t => {
                         stats[t.id] = { ...t, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, points: 0 };
                     });
 
-                    // Calculate stats from matches
                     this.matches.forEach(m => {
                         if (m.status === 'played' && stats[m.homeId] && stats[m.awayId]) {
                             let home = stats[m.homeId];
@@ -242,11 +230,9 @@
                         }
                     });
 
-                    // Convert to array and sort
                     let arr = Object.values(stats);
                     arr.forEach(t => { t.gd = t.gf - t.ga; });
                     
-                    // Sort: Points > GD > GF
                     arr.sort((a, b) => {
                         if (b.points !== a.points) return b.points - a.points;
                         if (b.gd !== a.gd) return b.gd - a.gd;
@@ -257,13 +243,15 @@
                 }
             },
             mounted() {
-                if (this.gasUrl) {
+                // ตรวจสอบว่าใส่ URL หรือยัง
+                if (this.gasUrl && this.gasUrl !== 'YOUR_WEB_APP_URL_HERE') {
                     this.fetchData();
+                } else {
+                    console.warn("กรุณาใส่ Web App URL ในบรรทัดที่ 185 (gasUrl)");
                 }
             },
             methods: {
                 login() {
-                    // รหัสผ่านง่ายๆ สำหรับตัวอย่าง (ควรเปลี่ยนในระบบจริง)
                     if (this.passwordInput === 'admin' || this.passwordInput === '') {
                         this.isAdmin = true;
                         this.passwordInput = '';
@@ -271,21 +259,15 @@
                         alert('รหัสผ่านไม่ถูกต้อง');
                     }
                 },
-                saveSettings() {
-                    localStorage.setItem('gasUrl', this.gasUrl);
-                    alert('บันทึก URL เรียบร้อยแล้ว');
-                    this.fetchData();
-                },
                 async gasRequest(payload) {
-                    if (!this.gasUrl) {
-                        alert("กรุณาตั้งค่า GAS URL ก่อน");
+                    if (!this.gasUrl || this.gasUrl === 'YOUR_WEB_APP_URL_HERE') {
+                        alert("กรุณาตั้งค่า GAS URL ในโค้ดไฟล์ index.html บรรทัดที่ 185 ก่อนใช้งาน");
                         return null;
                     }
                     this.loading = true;
                     try {
                         const response = await fetch(this.gasUrl, {
                             method: 'POST',
-                            // ไม่ใส่ Content-Type เป็น application/json เพื่อเลี่ยง CORS Preflight OPTIONS
                             body: JSON.stringify(payload) 
                         });
                         const result = await response.json();
@@ -308,7 +290,6 @@
                     if (data) {
                         this.teams = data.teams || [];
                         this.matches = data.matches || [];
-                        // เตรียม input fields สำหรับแก้ไขผล
                         this.matches.forEach(m => {
                             m.inputHome = m.status === 'played' ? m.homeScore : '';
                             m.inputAway = m.status === 'played' ? m.awayScore : '';
@@ -331,12 +312,11 @@
                     
                     let teamsCopy = [...this.teams];
 
-                    // --- เพิ่มระบบสุ่มลำดับทีม (Fisher-Yates Shuffle) ---
+                    // --- ระบบสุ่มลำดับทีม (Fisher-Yates Shuffle) ---
                     for (let i = teamsCopy.length - 1; i > 0; i--) {
                         const j = Math.floor(Math.random() * (i + 1));
                         [teamsCopy[i], teamsCopy[j]] = [teamsCopy[j], teamsCopy[i]];
                     }
-                    // ---------------------------------------------
 
                     let n = teamsCopy.length;
                     let hasBye = false;
@@ -350,15 +330,12 @@
                     let newMatches = [];
                     let matchId = 1;
 
-                    // Round-Robin Algorithm (Home and Away)
-                    // เลกที่ 1 (First Half)
                     for (let round = 0; round < n - 1; round++) {
                         for (let i = 0; i < n / 2; i++) {
                             let home = teamsCopy[i];
                             let away = teamsCopy[n - 1 - i];
 
                             if (home.id !== 'bye' && away.id !== 'bye') {
-                                // สลับเหย้าเยือนเล็กน้อยให้สมดุลขึ้น
                                 if (round % 2 === 1 && i === 0) {
                                     newMatches.push({ id: `M${matchId++}`, homeId: away.id, homeName: away.name, awayId: home.id, awayName: home.name, homeScore: 0, awayScore: 0, status: 'pending' });
                                 } else {
@@ -366,18 +343,15 @@
                                 }
                             }
                         }
-                        // Rotate teams for next round (keep first team fixed)
                         teamsCopy.splice(1, 0, teamsCopy.pop());
                     }
 
-                    // เลกที่ 2 (Second Half - สลับเหย้าเยือนจากเลกแรก)
                     let firstHalfCount = newMatches.length;
                     for (let i = 0; i < firstHalfCount; i++) {
                         let m = newMatches[i];
                         newMatches.push({ id: `M${matchId++}`, homeId: m.awayId, homeName: m.awayName, awayId: m.homeId, awayName: m.homeName, homeScore: 0, awayScore: 0, status: 'pending' });
                     }
 
-                    // Save to DB
                     const data = await this.gasRequest({ 
                         action: 'save_matches', 
                         matches: newMatches 
@@ -401,7 +375,6 @@
                     });
 
                     if (data) {
-                        // อัปเดตข้อมูลใน frontend ทันที
                         match.homeScore = match.inputHome;
                         match.awayScore = match.inputAway;
                         match.status = 'played';
